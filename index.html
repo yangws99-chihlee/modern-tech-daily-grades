@@ -965,7 +965,7 @@
           </table>
         </div>
         <p class="table-note" id="att-source-note">
-          註：缺曠明細表係根據學校系統統計數據（統計至 11/28）。後續缺曠登錄後將再更新，到勤計分可能隨之變動；平時加分統計至 12/18。
+          註：缺曠明細表係根據學校系統統計數據（統計至 12/18）。後續缺曠登錄後將再更新，到勤計分可能隨之變動；平時加分統計至 12/18。
         </p>
 
         <div class="rule-box">
@@ -1364,7 +1364,7 @@
         return ABS_ORDER.indexOf(x[0]) - ABS_ORDER.indexOf(y[0]);
       });
       if (items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3">統計至 11/28 無缺曠紀錄（全勤）</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="3">統計至 12/18 無缺曠紀錄（全勤）</td></tr>`;
         return;
       }
       let html = ``;
@@ -1467,7 +1467,7 @@
       const detailText = s.entries.length > 0
         ? s.entries.map(function (v, idx) { return `${entryDate(s, idx)} +${formatScore(v)}`; }).join(`、`)
         : `尚無加分紀錄`;
-      const text = `【現代科技與生活(週五晚上34) 平時加分查詢】\n班級：${s.cls}\n學號：${s.id}\n姓名：${s.name}\n統計區間：9/18 至 12/18\n加分明細：${detailText}\n加分總小計：${formatScore(s.total)} 分\n【平時成績試算】基本分 80 ＋ 到勤計分 ${signed(sc.att)}（缺課 ${sc.n} 節，缺曠統計至 11/28）＋ 平時加分 ${formatScore(s.total)} ＝ ${formatScore(sc.final)} 分`;
+      const text = `【現代科技與生活(週五晚上34) 平時加分查詢】\n班級：${s.cls}\n學號：${s.id}\n姓名：${s.name}\n統計區間：9/18 至 12/18\n加分明細：${detailText}\n加分總小計：${formatScore(s.total)} 分\n【平時成績試算】基本分 80 ＋ 到勤計分 ${signed(sc.att)}（缺課 ${sc.n} 節，缺曠統計至 12/18）＋ 平時加分 ${formatScore(s.total)} ＝ ${formatScore(sc.final)} 分`;
 
       const feedbackEl = document.getElementById(`action-feedback`);
       if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
@@ -1510,7 +1510,7 @@
       lines.push(`${s.cls},${s.id},${s.name},總小計,,${formatScore(s.total)}`);
       const sc = calcScore(s);
       lines.push(``);
-      lines.push(`平時成績試算（缺曠統計至11/28；加分統計至12/18）`);
+      lines.push(`平時成績試算（缺曠統計至12/18；加分統計至12/18）`);
       lines.push(`基本分,到勤缺課節數,到勤計分,平時加分,平時成績`);
       lines.push(`80,${sc.n},${formatScore(sc.att)},${formatScore(s.total)},${formatScore(sc.final)}`);
       const csvContent = `\uFEFF` + lines.join(`\n`);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="artifact-type" content="tool">
   <meta name="design-style" content="carbon">
-  <title>現代科技與生活 — 個人平時加分查詢系統</title>
+  <title>現代科技與生活 — 個人平時成績查詢系統</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -602,6 +602,25 @@
       line-height: 1.5;
     }
 
+
+    /* Score summary */
+    .score-section { display: flex; flex-direction: column; gap: var(--space-md); }
+    .score-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
+    .score-tile { background-color: var(--surface-container-high); padding: var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); }
+    .score-tile.final { border-bottom: var(--indicator); }
+    .score-num { font-family: var(--font-label); font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem); font-weight: 300; color: var(--on-surface); font-variant-numeric: tabular-nums; }
+    .score-num.neg { color: var(--error); }
+    .score-sub { font-size: var(--label-size); color: var(--on-surface-variant); line-height: 1.4; }
+    .score-formula { font-family: var(--font-label); font-size: var(--label-size); color: var(--on-surface-variant); }
+    .excl { color: var(--on-surface-variant); }
+    @media (max-width: 760px) { .score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+    .rule-box { display: flex; flex-direction: column; gap: var(--space-sm); border-top: var(--rule); padding-top: var(--space-md); }
+    .rule-title { margin: 0; font-size: var(--subhead-size); font-weight: 600; color: var(--on-surface); }
+    .rule-table th, .rule-table td { white-space: nowrap; }
+    .withdrawn-banner { background-color: var(--primary-container); color: var(--on-primary-container); padding: var(--space-md); border-left: var(--state-bar-width) solid var(--primary); font-weight: 500; }
+    .is-hidden-block { display: none !important; }
+
     /* Action Bar */
     .action-bar {
       display: flex;
@@ -765,7 +784,7 @@
         <span class="tag-pill">統計區間：9/18 至 12/18</span>
         <span class="tag-pill tag-neutral">單筆學號隱私查詢</span>
       </div>
-      <h1 class="headline">現代科技與生活 <strong>個人平時加分查詢系統</strong></h1>
+      <h1 class="headline">現代科技與生活 <strong>個人平時成績查詢系統</strong></h1>
       <p class="header-subtitle">
         輸入個人學號即可查詢對應之班級、姓名、9/18 至 12/18 期間加分明細與目前總小計。為避免全班成績公開曝光，本系統僅供單筆學號精確查詢。
       </p>
@@ -805,7 +824,7 @@
       </form>
 
       <div class="search-helpers">
-        <span class="label-mono">每次加分均於 ZUVIO 公告，期中與期末各統計公告一次</span>
+        <span class="label-mono">每次加分均於 ZUVIO 公告，請自行至ZUVIO審視</span>
       </div>
 
       <!-- Inline Validation / Error Feedback -->
@@ -893,6 +912,103 @@
         </div>
       </div>
 
+
+      <div class="withdrawn-banner is-hidden-block" id="withdrawn-banner">此學生已停修本課程，故不列示平時成績、到勤計分與平時加分。</div>
+
+      <!-- Score Summary -->
+      <section class="layer score-section" aria-labelledby="score-heading">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title" id="score-heading">平時成績試算</h2>
+            <span class="label-mono">平時成績 ＝ 基本分 80 ＋ 到勤狀況計分 ＋ 平時加分</span>
+          </div>
+        </div>
+        <div class="score-grid">
+          <div class="score-tile">
+            <span class="label-mono">基本分</span>
+            <span class="score-num">80</span>
+            <span class="score-sub">固定基本分</span>
+          </div>
+          <div class="score-tile">
+            <span class="label-mono">到勤狀況計分</span>
+            <span class="score-num" id="sc-att">0</span>
+            <span class="score-sub" id="sc-att-sub">缺課 0 節</span>
+          </div>
+          <div class="score-tile">
+            <span class="label-mono">平時加分</span>
+            <span class="score-num" id="sc-bonus">0</span>
+            <span class="score-sub">統計至 12/18</span>
+          </div>
+          <div class="score-tile final">
+            <span class="label-mono">平時成績合計</span>
+            <span class="score-num" id="sc-final">80</span>
+            <span class="score-formula" id="sc-formula">80 ＋ 0 ＋ 0</span>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="carbon-table" id="att-table">
+            <thead>
+              <tr>
+                <th scope="col">缺曠項目</th>
+                <th scope="col" class="num">節數</th>
+                <th scope="col">是否計入缺課</th>
+              </tr>
+            </thead>
+            <tbody id="att-tbody"></tbody>
+            <tfoot>
+              <tr>
+                <td>缺課節數合計（曠課＋事假＋病假）</td>
+                <td class="num" id="att-total">0</td>
+                <td id="att-total-note"></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+        <p class="table-note" id="att-source-note">
+          註：缺曠明細表係根據學校系統統計數據（統計至 11/28）。後續缺曠登錄後將再更新，到勤計分可能隨之變動；平時加分統計至 12/18。
+        </p>
+
+        <div class="rule-box">
+          <h3 class="rule-title">到勤狀況計分規則</h3>
+          <div class="table-wrap">
+            <table class="carbon-table rule-table">
+              <thead>
+                <tr>
+                  <th scope="col">缺課節數</th>
+                  <th scope="col" class="num">全勤</th>
+                  <th scope="col" class="num">1</th>
+                  <th scope="col" class="num">2</th>
+                  <th scope="col" class="num">3</th>
+                  <th scope="col" class="num">4</th>
+                  <th scope="col" class="num">5</th>
+                  <th scope="col" class="num">6</th>
+                  <th scope="col" class="num">7</th>
+                  <th scope="col" class="num">8</th>
+                  <th scope="col" class="num">9</th>
+                  <th scope="col">10 節以上</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>到勤計分</td>
+                  <td class="num">+6</td><td class="num">+4</td><td class="num">+3</td><td class="num">+2</td><td class="num">+1</td><td class="num">0</td><td class="num">−1</td><td class="num">−2</td><td class="num">−3</td><td class="num">−4</td>
+                  <td>每多缺 1 節再扣 1 分</td>
+                </tr>
+                <tr>
+                  <td>平時成績（80＋到勤）</td>
+                  <td class="num">86</td><td class="num">84</td><td class="num">83</td><td class="num">82</td><td class="num">81</td><td class="num">80</td><td class="num">79</td><td class="num">78</td><td class="num">77</td><td class="num">76</td>
+                  <td>（未計平時加分）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="table-note">
+            缺課定義：僅計曠課、事假、病假；遲到、公假、婚假、喪假、分娩假、生理假、身心調適假等不列入缺課節數核算。請看ZUVIO 2026/9/23公告。
+          </p>
+        </div>
+
+      </section>
+
       <!-- Detailed Table -->
       <div class="detail-grid">
         <!-- Breakdown Table Panel -->
@@ -970,68 +1086,68 @@
 
   <script>
     const STUDENTS = [
-      { id: `11210140`, cls: `資四A`, name: `董芳岑`, dates: [`10/30`, `11/6`, `11/13`, `11/20`], entries: [0.5, 1, 2, 3], total: 6.5 },
-      { id: `61107109`, cls: `夜金四延`, name: `陳震彬`, dates: [`10/2`, `11/13`, `11/20`], entries: [1, 1, 3], total: 5 },
-      { id: `61107119`, cls: `夜金四延`, name: `高淳喻`, dates: [`10/2`, `10/16`, `11/6`, `11/13`, `11/20`, `12/11`], entries: [1, 2, 1, 2, 3, 1], total: 10 },
-      { id: `61108102`, cls: `夜英四延`, name: `王鵬傑`, dates: [], entries: [], total: 0 },
-      { id: `61113174`, cls: `夜行四延`, name: `王庭瑞`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`], entries: [1, 2, 0.5, 1.5, 2], total: 7 },
-      { id: `61113233`, cls: `夜行四延`, name: `陳佳誼`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`], entries: [1, 2, 0.5, 1, 2, 3], total: 9.5 },
-      { id: `61123115`, cls: `夜休四延`, name: `張家騰`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5], total: 12 },
-      { id: `61132172`, cls: `夜設四延`, name: `胡淳閔`, dates: [`10/30`, `11/13`, `11/20`, `11/27`], entries: [0.5, 2, 3, 0.5], total: 6 },
-      { id: `61211120`, cls: `夜會四A`, name: `林素里`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 0.5, 1.5, 2.5, 3, 1, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61211127`, cls: `夜會四A`, name: `劉晉璿`, dates: [`10/16`, `10/30`, `11/6`, `11/13`, `12/18`], entries: [2, 1, 1, 0.5, 0.5], total: 5 },
-      { id: `61213107`, cls: `夜行四A`, name: `文婉蘋`, dates: [`11/6`, `11/13`], entries: [1.5, 2], total: 3.5 },
-      { id: `61213117`, cls: `夜行四A`, name: `吳豈鋒`, dates: [`11/13`], entries: [2], total: 2 },
-      { id: `61213118`, cls: `夜行四A`, name: `薛宇軒`, dates: [`10/30`, `11/6`, `11/13`], entries: [1, 1, 2.5], total: 4.5 },
-      { id: `61213119`, cls: `夜行四A`, name: `王鈺丞`, dates: [`11/6`, `11/13`], entries: [1.5, 2], total: 3.5 },
-      { id: `61213153`, cls: `夜行四A`, name: `黃泆蓁`, dates: [`10/16`, `10/30`, `11/13`], entries: [2, 1, 2], total: 5 },
-      { id: `61213182`, cls: `夜行四A`, name: `戴嘉儀`, dates: [`10/2`, `11/20`, `11/27`, `12/4`, `12/11`], entries: [1, 3, 0.5, 0.5, 0.5], total: 5.5 },
-      { id: `61222114`, cls: `夜日四A`, name: `陳冠勳`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 0.5, 0.5, 0.5, 0.5], total: 10 },
-      { id: `61222148`, cls: `夜日四A`, name: `黃琪珊`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/4`, `12/11`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5], total: 12 },
-      { id: `61222163`, cls: `夜日四A`, name: `羅美玲`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`], entries: [1, 2, 0.5, 1, 3, 0.5, 0.5], total: 8.5 },
-      { id: `61222167`, cls: `夜企四Ａ`, name: `黃韋慈`, dates: [], entries: [], total: 0 },
-      { id: `61222170`, cls: `夜日四A`, name: `李蕙亦`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 3.5, 3, 1.5, 0.5, 0.5, 0.5], total: 15 },
-      { id: `61222184`, cls: `夜日四A`, name: `劉伯泰`, dates: [], entries: [], total: 0 },
-      { id: `61223126`, cls: `夜休四A`, name: `李子妍`, dates: [`10/2`, `10/16`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 2.5, 3, 0.5], total: 9 },
-      { id: `61223128`, cls: `夜休四A`, name: `林珈卉`, dates: [`10/2`, `10/30`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 1, 2.5, 0.5, 0.5, 0.5], total: 6 },
-      { id: `61223129`, cls: `夜休四A`, name: `呂昕恩`, dates: [`10/2`, `10/16`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 2.5, 3, 0.5], total: 9 },
-      { id: `61223132`, cls: `夜休四A`, name: `羅宛瑜`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`], entries: [1, 2, 0.5, 1, 2], total: 6.5 },
-      { id: `61223148`, cls: `夜休四A`, name: `何承恩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5], total: 11.5 },
-      { id: `61232180`, cls: `夜設四A`, name: `林昊呈`, dates: [`10/2`, `11/6`, `11/13`, `12/4`, `12/18`], entries: [1, 1.5, 1, 0.5, 0.5], total: 4.5 },
-      { id: `61302138`, cls: `夜企三A`, name: `羅雅心`, dates: [`10/2`, `10/16`, `11/6`, `11/13`, `11/20`, `11/27`, `12/11`], entries: [1, 2, 1.5, 2.5, 3, 0.5, 0.5], total: 11 },
-      { id: `61302155`, cls: `夜企三A`, name: `李冠蓉`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 3.5, 3, 1.5, 0.5, 0.5, 0.5], total: 15 },
-      { id: `61302158`, cls: `夜企三A`, name: `黃泰宇`, dates: [`10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/11`, `12/18`], entries: [2, 1, 0.5, 2.5, 3, 0.5, 0.5], total: 10 },
-      { id: `61307106`, cls: `夜金三A`, name: `李采純`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/4`], entries: [1, 2, 0.5, 1, 2, 3, 0.5], total: 10 },
-      { id: `61307112`, cls: `夜金三A`, name: `林子棋`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5], total: 12.5 },
-      { id: `61308118`, cls: `夜英三A`, name: `呂柏穎`, dates: [`10/2`, `10/30`, `11/6`, `11/13`, `11/27`], entries: [1, 1, 1, 0.5, 0.5], total: 4 },
-      { id: `61308180`, cls: `夜英三A`, name: `林育萱`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 0.5, 0.5, 1, 3, 0.5, 0.5, 0.5, 0.5], total: 10 },
-      { id: `61311103`, cls: `夜會三A`, name: `蔣承恩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`, `12/18`], entries: [1, 2, 0.5, 1.5, 2.5, 0.5, 0.5, 0.5], total: 9 },
-      { id: `61311127`, cls: `夜會三A`, name: `吳佩蓉`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5], total: 12.5 },
-      { id: `61313188`, cls: `夜行三A`, name: `陳加恩`, dates: [`10/30`, `11/13`, `11/20`, `11/27`, `12/11`], entries: [0.5, 1.5, 3, 0.5, 0.5], total: 6 },
-      { id: `61322180`, cls: `夜日三A`, name: `張哲銘`, dates: [`11/13`, `11/20`, `11/27`, `12/4`], entries: [1, 3, 0.5, 0.5], total: 5 },
-      { id: `61323101`, cls: `夜休三A`, name: `陳俊宏`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 3.5, 0.5, 0.5, 0.5], total: 16 },
-      { id: `61402101`, cls: `夜企二A`, name: `高賢恩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 3.5, 3, 0.5, 0.5, 0.5, 0.5], total: 14 },
-      { id: `61402120`, cls: `夜企二A`, name: `楊于萱`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61402150`, cls: `夜企二A`, name: `李依陵`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61402171`, cls: `夜企二A`, name: `蔡易達`, dates: [`10/2`, `10/16`, `11/6`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1, 0.5, 0.5, 0.5], total: 6.5 },
-      { id: `61407103`, cls: `夜日二A`, name: `楊語詩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61407124`, cls: `夜金二A`, name: `夏羽辰`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/11`, `12/18`], entries: [1, 2, 0.5, 1.5, 2.5, 3, 0.5, 0.5, 0.5], total: 12 },
-      { id: `61407131`, cls: `夜金二A`, name: `楊怡珍`, dates: [`10/16`, `10/30`, `12/18`], entries: [2, 0.5, 0.5], total: 3 },
-      { id: `61407133`, cls: `夜金二A`, name: `陳詠心`, dates: [`10/30`], entries: [0.5], total: 0.5 },
-      { id: `61407180`, cls: `夜金二A`, name: `莊凱翔`, dates: [`10/16`, `10/30`, `11/6`, `11/13`], entries: [2, 1, 1, 2.5], total: 6.5 },
-      { id: `61408104`, cls: `夜日二A`, name: `王安妮`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61408156`, cls: `夜英二A`, name: `文凱立`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`], entries: [1, 2, 0.5, 2, 2.5, 3, 0.5, 0.5], total: 12 },
-      { id: `61413120`, cls: `夜行二A`, name: `嚴得凱`, dates: [`10/2`, `11/6`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 1.5, 2, 0.5, 0.5, 0.5], total: 6 },
-      { id: `61413147`, cls: `夜行二A`, name: `王柏霖`, dates: [`10/2`, `11/6`, `11/13`, `12/11`], entries: [1, 1.5, 1, 0.5], total: 4 },
-      { id: `61413177`, cls: `夜行二A`, name: `凌亦廷`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`, `12/11`], entries: [1, 2, 1, 1, 2.5, 0.5, 0.5, 0.5], total: 9 },
-      { id: `61422113`, cls: `夜日二A`, name: `翁悅慈`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61422130`, cls: `夜日二A`, name: `林芳羽`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 0.5, 0.5, 0.5], total: 9.5 },
-      { id: `61422131`, cls: `夜日二A`, name: `王柏叡`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 0.5, 0.5], total: 9 },
-      { id: `61422133`, cls: `夜日二A`, name: `李秀娟`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 },
-      { id: `61423106`, cls: `夜休二A`, name: `韋姝嫻`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/18`], entries: [1, 2, 0.5, 1, 1.5, 3, 0.5, 0.5], total: 10 },
-      { id: `61423124`, cls: `夜休二A`, name: `林宥妏`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 0.5, 1, 1.5, 3, 0.5], total: 9.5 },
-      { id: `61523147`, cls: `夜休一A`, name: `蕭郭馨`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`], entries: [1, 2, 0.5, 1.5, 3.5, 3, 0.5, 0.5], total: 12.5 },
-      { id: `71502503`, cls: `夜技企三E`, name: `劉貞貞`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13 }
+      { id: `11210140`, cls: `資四A`, name: `董芳岑`, dates: [`10/30`, `11/6`, `11/13`, `11/20`], entries: [0.5, 1, 2, 3], total: 6.5, abs: [[`曠課`, 8], [`身心調適假`, 2]] },
+      { id: `61107109`, cls: `夜金四延`, name: `陳震彬`, dates: [`10/2`, `11/13`, `11/20`], entries: [1, 1, 3], total: 5, abs: [[`曠課`, 2], [`病假`, 4]] },
+      { id: `61107119`, cls: `夜金四延`, name: `高淳喻`, dates: [`10/2`, `10/16`, `11/6`, `11/13`, `11/20`, `12/11`], entries: [1, 2, 1, 2, 3, 1], total: 10, abs: [[`曠課`, 4], [`事假`, 2]] },
+      { id: `61108102`, cls: `夜英四延`, name: `王鵬傑`, dates: [], entries: [], total: 0, abs: [], withdrawn: true },
+      { id: `61113174`, cls: `夜行四延`, name: `王庭瑞`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`], entries: [1, 2, 0.5, 1.5, 2], total: 7, abs: [[`曠課`, 6], [`病假`, 10]] },
+      { id: `61113233`, cls: `夜行四延`, name: `陳佳誼`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`], entries: [1, 2, 0.5, 1, 2, 3], total: 9.5, abs: [[`曠課`, 6], [`病假`, 10], [`事假`, 2]] },
+      { id: `61123115`, cls: `夜休四延`, name: `張家騰`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5], total: 12, abs: [] },
+      { id: `61132172`, cls: `夜設四延`, name: `胡淳閔`, dates: [`10/30`, `11/13`, `11/20`, `11/27`], entries: [0.5, 2, 3, 0.5], total: 6, abs: [[`曠課`, 4], [`事假`, 4], [`生理假`, 4]] },
+      { id: `61211120`, cls: `夜會四A`, name: `林素里`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 0.5, 1.5, 2.5, 3, 1, 0.5, 0.5, 0.5], total: 13, abs: [] },
+      { id: `61211127`, cls: `夜會四A`, name: `劉晉璿`, dates: [`10/16`, `10/30`, `11/6`, `11/13`, `12/18`], entries: [2, 1, 1, 0.5, 0.5], total: 5, abs: [[`病假`, 4], [`事假`, 4]] },
+      { id: `61213107`, cls: `夜行四A`, name: `文婉蘋`, dates: [`11/6`, `11/13`], entries: [1.5, 2], total: 3.5, abs: [[`曠課`, 11], [`病假`, 2]] },
+      { id: `61213117`, cls: `夜行四A`, name: `吳豈鋒`, dates: [`11/13`], entries: [2], total: 2, abs: [[`曠課`, 8], [`病假`, 6]] },
+      { id: `61213118`, cls: `夜行四A`, name: `薛宇軒`, dates: [`10/30`, `11/6`, `11/13`], entries: [1, 1, 2.5], total: 4.5, abs: [[`曠課`, 2], [`病假`, 10]] },
+      { id: `61213119`, cls: `夜行四A`, name: `王鈺丞`, dates: [`11/6`, `11/13`], entries: [1.5, 2], total: 3.5, abs: [[`曠課`, 8], [`病假`, 8]] },
+      { id: `61213153`, cls: `夜行四A`, name: `黃泆蓁`, dates: [`10/16`, `10/30`, `11/13`], entries: [2, 1, 2], total: 5, abs: [[`曠課`, 8], [`病假`, 2], [`公假`, 2]] },
+      { id: `61213182`, cls: `夜行四A`, name: `戴嘉儀`, dates: [`10/2`, `11/20`, `11/27`, `12/4`, `12/11`], entries: [1, 3, 0.5, 0.5, 0.5], total: 5.5, abs: [[`曠課`, 11]] },
+      { id: `61222114`, cls: `夜日四A`, name: `陳冠勳`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 0.5, 0.5, 0.5, 0.5], total: 10, abs: [] },
+      { id: `61222148`, cls: `夜日四A`, name: `黃琪珊`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/4`, `12/11`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5], total: 12, abs: [[`曠課`, 4]] },
+      { id: `61222163`, cls: `夜日四A`, name: `羅美玲`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`], entries: [1, 2, 0.5, 1, 3, 0.5, 0.5], total: 8.5, abs: [[`病假`, 4]] },
+      { id: `61222167`, cls: `夜企四Ａ`, name: `黃韋慈`, dates: [], entries: [], total: 0, abs: [[`曠課`, 18], [`病假`, 4]] },
+      { id: `61222170`, cls: `夜日四A`, name: `李蕙亦`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 3.5, 3, 1.5, 0.5, 0.5, 0.5], total: 15, abs: [] },
+      { id: `61222184`, cls: `夜日四A`, name: `劉伯泰`, dates: [], entries: [], total: 0, abs: [[`曠課`, 20]] },
+      { id: `61223126`, cls: `夜休四A`, name: `李子妍`, dates: [`10/2`, `10/16`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 2.5, 3, 0.5], total: 9, abs: [[`曠課`, 6], [`病假`, 4]] },
+      { id: `61223128`, cls: `夜休四A`, name: `林珈卉`, dates: [`10/2`, `10/30`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 1, 2.5, 0.5, 0.5, 0.5], total: 6, abs: [[`病假`, 2], [`事假`, 4]] },
+      { id: `61223129`, cls: `夜休四A`, name: `呂昕恩`, dates: [`10/2`, `10/16`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 2.5, 3, 0.5], total: 9, abs: [[`曠課`, 8], [`事假`, 2]] },
+      { id: `61223132`, cls: `夜休四A`, name: `羅宛瑜`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`], entries: [1, 2, 0.5, 1, 2], total: 6.5, abs: [[`曠課`, 4], [`娩假`, 16]] },
+      { id: `61223148`, cls: `夜休四A`, name: `何承恩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5], total: 11.5, abs: [[`事假`, 8]] },
+      { id: `61232180`, cls: `夜設四A`, name: `林昊呈`, dates: [`10/2`, `11/6`, `11/13`, `12/4`, `12/18`], entries: [1, 1.5, 1, 0.5, 0.5], total: 4.5, abs: [[`曠課`, 2], [`病假`, 4]] },
+      { id: `61302138`, cls: `夜企三A`, name: `羅雅心`, dates: [`10/2`, `10/16`, `11/6`, `11/13`, `11/20`, `11/27`, `12/11`], entries: [1, 2, 1.5, 2.5, 3, 0.5, 0.5], total: 11, abs: [[`曠課`, 2], [`事假`, 6]] },
+      { id: `61302155`, cls: `夜企三A`, name: `李冠蓉`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 3.5, 3, 1.5, 0.5, 0.5, 0.5], total: 15, abs: [] },
+      { id: `61302158`, cls: `夜企三A`, name: `黃泰宇`, dates: [`10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/11`, `12/18`], entries: [2, 1, 0.5, 2.5, 3, 0.5, 0.5], total: 10, abs: [[`病假`, 2], [`事假`, 2]] },
+      { id: `61307106`, cls: `夜金三A`, name: `李采純`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/4`], entries: [1, 2, 0.5, 1, 2, 3, 0.5], total: 10, abs: [[`曠課`, 4], [`病假`, 8], [`事假`, 4]] },
+      { id: `61307112`, cls: `夜金三A`, name: `林子棋`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5], total: 12.5, abs: [[`事假`, 2]] },
+      { id: `61308118`, cls: `夜英三A`, name: `呂柏穎`, dates: [`10/2`, `10/30`, `11/6`, `11/13`, `11/27`], entries: [1, 1, 1, 0.5, 0.5], total: 4, abs: [[`曠課`, 4], [`病假`, 6]] },
+      { id: `61308180`, cls: `夜英三A`, name: `林育萱`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 0.5, 0.5, 1, 3, 0.5, 0.5, 0.5, 0.5], total: 10, abs: [] },
+      { id: `61311103`, cls: `夜會三A`, name: `蔣承恩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`, `12/18`], entries: [1, 2, 0.5, 1.5, 2.5, 0.5, 0.5, 0.5], total: 9, abs: [[`曠課`, 2], [`病假`, 4]] },
+      { id: `61311127`, cls: `夜會三A`, name: `吳佩蓉`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5], total: 12.5, abs: [] },
+      { id: `61313188`, cls: `夜行三A`, name: `陳加恩`, dates: [`10/30`, `11/13`, `11/20`, `11/27`, `12/11`], entries: [0.5, 1.5, 3, 0.5, 0.5], total: 6, abs: [[`曠課`, 2], [`事假`, 2], [`生理假`, 6]] },
+      { id: `61322180`, cls: `夜日三A`, name: `張哲銘`, dates: [`11/13`, `11/20`, `11/27`, `12/4`], entries: [1, 3, 0.5, 0.5], total: 5, abs: [[`曠課`, 4]] },
+      { id: `61323101`, cls: `夜休三A`, name: `陳俊宏`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 3.5, 0.5, 0.5, 0.5], total: 16, abs: [] },
+      { id: `61402101`, cls: `夜企二A`, name: `高賢恩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 3.5, 3, 0.5, 0.5, 0.5, 0.5], total: 14, abs: [] },
+      { id: `61402120`, cls: `夜企二A`, name: `楊于萱`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [[`事假`, 2]] },
+      { id: `61402150`, cls: `夜企二A`, name: `李依陵`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [] },
+      { id: `61402171`, cls: `夜企二A`, name: `蔡易達`, dates: [`10/2`, `10/16`, `11/6`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1, 0.5, 0.5, 0.5], total: 6.5, abs: [[`病假`, 10]] },
+      { id: `61407103`, cls: `夜日二A`, name: `楊語詩`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [] },
+      { id: `61407124`, cls: `夜金二A`, name: `夏羽辰`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/11`, `12/18`], entries: [1, 2, 0.5, 1.5, 2.5, 3, 0.5, 0.5, 0.5], total: 12, abs: [[`病假`, 2], [`事假`, 2]] },
+      { id: `61407131`, cls: `夜金二A`, name: `楊怡珍`, dates: [`10/16`, `10/30`, `12/18`], entries: [2, 0.5, 0.5], total: 3, abs: [[`曠課`, 4], [`病假`, 2], [`事假`, 6]] },
+      { id: `61407133`, cls: `夜金二A`, name: `陳詠心`, dates: [`10/30`], entries: [0.5], total: 0.5, abs: [[`遲到`, 1], [`曠課`, 11], [`事假`, 2]] },
+      { id: `61407180`, cls: `夜金二A`, name: `莊凱翔`, dates: [`10/16`, `10/30`, `11/6`, `11/13`], entries: [2, 1, 1, 2.5], total: 6.5, abs: [[`曠課`, 2], [`病假`, 10]] },
+      { id: `61408104`, cls: `夜日二A`, name: `王安妮`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [] },
+      { id: `61408156`, cls: `夜英二A`, name: `文凱立`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`], entries: [1, 2, 0.5, 2, 2.5, 3, 0.5, 0.5], total: 12, abs: [] },
+      { id: `61413120`, cls: `夜行二A`, name: `嚴得凱`, dates: [`10/2`, `11/6`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 1.5, 2, 0.5, 0.5, 0.5], total: 6, abs: [[`病假`, 4], [`事假`, 2]] },
+      { id: `61413147`, cls: `夜行二A`, name: `王柏霖`, dates: [`10/2`, `11/6`, `11/13`, `12/11`], entries: [1, 1.5, 1, 0.5], total: 4, abs: [[`曠課`, 4], [`病假`, 6]] },
+      { id: `61413177`, cls: `夜行二A`, name: `凌亦廷`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/4`, `12/11`], entries: [1, 2, 1, 1, 2.5, 0.5, 0.5, 0.5], total: 9, abs: [[`曠課`, 2], [`病假`, 2]] },
+      { id: `61422113`, cls: `夜日二A`, name: `翁悅慈`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [] },
+      { id: `61422130`, cls: `夜日二A`, name: `林芳羽`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 0.5, 0.5, 0.5], total: 9.5, abs: [[`喪假`, 2]] },
+      { id: `61422131`, cls: `夜日二A`, name: `王柏叡`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/27`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 0.5, 0.5], total: 9, abs: [[`病假`, 2]] },
+      { id: `61422133`, cls: `夜日二A`, name: `李秀娟`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [[`事假`, 2]] },
+      { id: `61423106`, cls: `夜休二A`, name: `韋姝嫻`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/18`], entries: [1, 2, 0.5, 1, 1.5, 3, 0.5, 0.5], total: 10, abs: [[`病假`, 2], [`事假`, 2]] },
+      { id: `61423124`, cls: `夜休二A`, name: `林宥妏`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `12/18`], entries: [1, 2, 0.5, 1, 1.5, 3, 0.5], total: 9.5, abs: [[`曠課`, 2], [`事假`, 3]] },
+      { id: `61523147`, cls: `夜休一A`, name: `蕭郭馨`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`], entries: [1, 2, 0.5, 1.5, 3.5, 3, 0.5, 0.5], total: 12.5, abs: [] },
+      { id: `71502503`, cls: `夜技企三E`, name: `劉貞貞`, dates: [`10/2`, `10/16`, `10/30`, `11/6`, `11/13`, `11/20`, `11/27`, `12/4`, `12/11`, `12/18`], entries: [1, 2, 1, 1.5, 2.5, 3, 0.5, 0.5, 0.5, 0.5], total: 13, abs: [] }
     ];
 
     const SEMESTER_WEEKS = [
@@ -1206,6 +1322,73 @@
       if (result) result.classList.toggle(`is-hidden`, !hasResult);
     }
 
+
+    const COUNTED_LABELS = [`曠課`, `事假`, `病假`];
+    const ABS_ORDER = [`曠課`, `病假`, `事假`, `遲到`, `公假`, `喪假`, `婚假`, `娩假`, `生理假`, `身心調適假`];
+
+    function attendanceScore(n) {
+      if (n <= 0) return 6;
+      return 5 - n;
+    }
+
+    function calcScore(student) {
+      const items = student.abs || [];
+      let n = 0;
+      for (let i = 0; i < items.length; i += 1) {
+        if (COUNTED_LABELS.indexOf(items[i][0]) !== -1) n += items[i][1];
+      }
+      const att = attendanceScore(n);
+      return { n: n, att: att, bonus: student.total, final: 80 + att + student.total };
+    }
+
+    function signed(v) {
+      return (v > 0 ? `+` : ``) + formatScore(v);
+    }
+
+    function renderScore(student) {
+      const sc = calcScore(student);
+      const set = function (id, text) { const el = document.getElementById(id); if (el) el.textContent = text; };
+      set(`sc-att`, signed(sc.att));
+      const attEl = document.getElementById(`sc-att`);
+      if (attEl) attEl.classList.toggle(`neg`, sc.att < 0);
+      set(`sc-att-sub`, sc.n === 0 ? `全勤（缺課 0 節）` : `缺課 ${sc.n} 節`);
+      set(`sc-bonus`, signed(sc.bonus));
+      set(`sc-final`, formatScore(sc.final));
+      set(`sc-formula`, `80 ${sc.att < 0 ? `－` : `＋`} ${formatScore(Math.abs(sc.att))} ＋ ${formatScore(sc.bonus)}`);
+      set(`att-total`, String(sc.n));
+      set(`att-total-note`, `到勤計分 ${signed(sc.att)}`);
+
+      const tbody = document.getElementById(`att-tbody`);
+      if (!tbody) return;
+      const items = (student.abs || []).slice().sort(function (x, y) {
+        return ABS_ORDER.indexOf(x[0]) - ABS_ORDER.indexOf(y[0]);
+      });
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3">統計至 11/28 無缺曠紀錄（全勤）</td></tr>`;
+        return;
+      }
+      let html = ``;
+      for (let i = 0; i < items.length; i += 1) {
+        const counted = COUNTED_LABELS.indexOf(items[i][0]) !== -1;
+        html += `<tr class="${counted ? `` : `excl`}"><td>${items[i][0]}</td><td class="num">${items[i][1]}</td><td>${counted ? `計入缺課` : `不計入缺課`}</td></tr>`;
+      }
+      tbody.innerHTML = html;
+    }
+
+    function renderWithdrawn(student) {
+      const w = !!student.withdrawn;
+      const banner = document.getElementById(`withdrawn-banner`);
+      if (banner) banner.classList.toggle(`is-hidden-block`, !w);
+      const sec = document.getElementById(`score-heading`);
+      if (sec && sec.closest(`section`)) sec.closest(`section`).classList.toggle(`is-hidden-block`, w);
+      const detail = document.querySelector(`.detail-grid`);
+      if (detail) detail.classList.toggle(`is-hidden-block`, w);
+      const kpi = document.querySelector(`.kpi-stack`);
+      if (kpi) kpi.classList.toggle(`is-hidden-block`, w);
+      const sg = document.querySelector(`.summary-grid`);
+      if (sg) sg.style.gridTemplateColumns = w ? `minmax(0, 1fr)` : ``;
+    }
+
     function renderStudentResult(student) {
       const nameEl = document.getElementById(`res-name`);
       const clsEl = document.getElementById(`res-class`);
@@ -1234,6 +1417,12 @@
       if (tfootTotal) tfootTotal.textContent = `${formatScore(student.total)} 分`;
 
       renderDetailTable(student);
+      renderScore(student);
+      renderWithdrawn(student);
+      if (student.withdrawn && statusTag) {
+        statusTag.textContent = `停修`;
+        statusTag.className = `tag-pill tag-neutral`;
+      }
     }
 
     function renderDetailTable(student) {
@@ -1268,10 +1457,17 @@
     function copySummary() {
       if (!currentStudent) return;
       const s = currentStudent;
+      if (s.withdrawn) {
+        const wt = `【現代科技與生活(週五晚上34) 平時成績查詢】\n班級：${s.cls}\n學號：${s.id}\n姓名：${s.name}\n狀態：停修（不列示成績）`;
+        const fb = document.getElementById(`action-feedback`);
+        if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(wt).then(function () { if (fb) fb.textContent = `已複製個人查詢結果到剪貼簿`; }); }
+        return;
+      }
+      const sc = calcScore(s);
       const detailText = s.entries.length > 0
         ? s.entries.map(function (v, idx) { return `${entryDate(s, idx)} +${formatScore(v)}`; }).join(`、`)
         : `尚無加分紀錄`;
-      const text = `【現代科技與生活(週五晚上34) 平時加分查詢】\n班級：${s.cls}\n學號：${s.id}\n姓名：${s.name}\n統計區間：9/18 至 12/18\n加分明細：${detailText}\n加分總小計：${formatScore(s.total)} 分`;
+      const text = `【現代科技與生活(週五晚上34) 平時加分查詢】\n班級：${s.cls}\n學號：${s.id}\n姓名：${s.name}\n統計區間：9/18 至 12/18\n加分明細：${detailText}\n加分總小計：${formatScore(s.total)} 分\n【平時成績試算】基本分 80 ＋ 到勤計分 ${signed(sc.att)}（缺課 ${sc.n} 節，缺曠統計至 11/28）＋ 平時加分 ${formatScore(s.total)} ＝ ${formatScore(sc.final)} 分`;
 
       const feedbackEl = document.getElementById(`action-feedback`);
       if (navigator.clipboard && typeof navigator.clipboard.writeText === `function`) {
@@ -1288,6 +1484,19 @@
     function downloadPersonalCsv() {
       if (!currentStudent) return;
       const s = currentStudent;
+      if (s.withdrawn) {
+        const wl = `\uFEFF` + [`班級,學號,姓名,狀態`, `${s.cls},${s.id},${s.name},停修`].join(`\n`);
+        if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
+          window.notebookAppApi.triggerFileDownload({ content: wl, contentType: `text/csv`, encoding: `UTF-8`, filename: `平時成績_${s.id}_1218.csv` });
+        } else {
+          const blob = new Blob([wl], { type: `text/csv;charset=utf-8` });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement(`a`);
+          link.href = url; link.download = `平時成績_${s.id}_1218.csv`; link.click();
+          URL.revokeObjectURL(url);
+        }
+        return;
+      }
       const lines = [`班級,學號,姓名,加分日期,單次加分,累計小計`];
       if (s.entries.length === 0) {
         lines.push(`${s.cls},${s.id},${s.name},無紀錄,0,0`);
@@ -1299,8 +1508,13 @@
         }
       }
       lines.push(`${s.cls},${s.id},${s.name},總小計,,${formatScore(s.total)}`);
+      const sc = calcScore(s);
+      lines.push(``);
+      lines.push(`平時成績試算（缺曠統計至11/28；加分統計至12/18）`);
+      lines.push(`基本分,到勤缺課節數,到勤計分,平時加分,平時成績`);
+      lines.push(`80,${sc.n},${formatScore(sc.att)},${formatScore(s.total)},${formatScore(sc.final)}`);
       const csvContent = `\uFEFF` + lines.join(`\n`);
-      const filename = `平時加分明細_${s.id}_1211.csv`;
+      const filename = `平時成績_${s.id}_1218.csv`;
 
       if (window.notebookAppApi && typeof window.notebookAppApi.triggerFileDownload === `function`) {
         window.notebookAppApi.triggerFileDownload({
